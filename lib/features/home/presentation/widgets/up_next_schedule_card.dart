@@ -1,38 +1,36 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_card.dart';
-import '../../domain/entities/home_item_entity.dart';
+import '../../../schedule/data/models/schedule_models.dart';
 
 class UpNextScheduleCard extends StatelessWidget {
-  final List<ClassSessionEntity> classes;
-  final ValueChanged<ClassSessionEntity>? onClassTap;
+  static const _lectureColor = Color(0xFF0D9488);
+  static const _labColor = Color(0xFFF97316);
+  static const _deadlineColor = Color(0xFFEF4444);
+  static const _periodLabels = [
+    '09:00', '10:30', '12:00', '13:30', '15:00', '16:30',
+  ];
+
+  final List<ScheduleSession> items;
+  final bool hasRegisteredClasses;
 
   const UpNextScheduleCard({
     super.key,
-    required this.classes,
-    this.onClassTap,
+    required this.items,
+    required this.hasRegisteredClasses,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (classes.isEmpty) {
+    if (items.isEmpty) {
       return AppCard(
-        padding: const EdgeInsets.all(20),
-        child: Row(
-          children: [
-            Icon(Icons.event_available_outlined, color: context.primaryAccent),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'No classes scheduled for today.',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: context.textSecondary,
-                ),
-              ),
-            ),
-          ],
+        padding: const EdgeInsets.all(16),
+        child: Text(
+          hasRegisteredClasses
+              ? 'No lectures or deadlines scheduled for today.'
+              : 'Register classes to see your schedule.',
+          style: TextStyle(color: context.textMuted),
         ),
       );
     }
@@ -41,83 +39,75 @@ class UpNextScheduleCard extends StatelessWidget {
       child: ListView.separated(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        itemCount: classes.length,
+        itemCount: items.length,
         separatorBuilder: (_, _) =>
             Divider(height: 1, color: context.dividerColor),
         itemBuilder: (context, index) {
-          final item = classes[index];
-          return InkWell(
-            onTap: () => onClassTap?.call(item),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minWidth: 48),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.startTime,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: context.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          item.endTime,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: context.textMuted,
-                          ),
-                        ),
-                      ],
+          final item = items[index];
+          final deadline = item.deadline;
+          final isDeadline = deadline != null;
+          final color = isDeadline
+              ? _deadlineColor
+              : item.type == 'Lab'
+              ? _labColor
+              : _lectureColor;
+          final startTime = isDeadline
+              ? '11:59 PM'
+              : _periodLabels[item.period];
+          final title = isDeadline
+              ? '${item.taskTitle ?? 'Deadline'} · ${item.courseCode}'
+              : item.courseName;
+          final detail = isDeadline
+              ? 'Due ${deadline.year}-${deadline.month.toString().padLeft(2, '0')}-${deadline.day.toString().padLeft(2, '0')}'
+              : '${item.day} · ${item.type} · ${item.location}';
+
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 58,
+                  child: Text(
+                    startTime,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: context.textPrimary,
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Container(
-                    width: 3.5,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: Color(item.accentColorHex),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
+                ),
+                Container(
+                  width: 4,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(4),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.title,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: context.textPrimary,
-                          ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: context.textPrimary,
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '${item.courseCode} · ${item.location}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: context.textMuted,
-                          ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        detail,
+                        style: TextStyle(
+                          color: context.textMuted,
+                          fontSize: 12,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 6),
-                  Icon(
-                    Icons.chevron_right,
-                    size: 18,
-                    color: context.textMuted,
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           );
         },

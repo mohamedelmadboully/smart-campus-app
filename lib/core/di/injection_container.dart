@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import '../../features/home/data/datasources/home_remote_datasource.dart';
 import '../../features/home/data/repositories/home_repository_impl.dart';
 import '../../features/home/domain/usecases/get_home_data_usecase.dart';
@@ -13,7 +15,9 @@ import '../theme/theme_cubit.dart';
 class InjectionContainer {
   InjectionContainer._();
 
-  static ThemeCubit createThemeCubit() => ThemeCubit();
+  static ThemeCubit createThemeCubit({
+    ThemeMode initialMode = ThemeMode.light,
+  }) => ThemeCubit(initialMode: initialMode);
 
   static HomeCubit createHomeCubit() {
     final dataSource = HomeRemoteDataSourceImpl();
