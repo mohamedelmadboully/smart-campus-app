@@ -14,6 +14,9 @@ abstract class ScheduleLocalDataSource {
   Future<void> updateSession(ScheduleSession session);
   Future<void> addSession(ScheduleSession session);
   Future<void> deleteSession(String sessionId);
+  String getCourseApprovalStatus(String courseCode);
+  bool isCourseLocked(String courseCode);
+  Future<void> setCourseApprovalStatus(String courseCode, String status);
 }
 
 class ScheduleLocalDataSourceImpl implements ScheduleLocalDataSource {
@@ -22,6 +25,9 @@ class ScheduleLocalDataSourceImpl implements ScheduleLocalDataSource {
       : null;
   Box<Map>? get scheduleBox => Hive.isBoxOpen('schedule_classes')
       ? Hive.box<Map>('schedule_classes')
+      : null;
+  Box<String>? get settingsBox => Hive.isBoxOpen('schedule_settings')
+      ? Hive.box<String>('schedule_settings')
       : null;
 
   static const days = [
@@ -194,6 +200,7 @@ class ScheduleLocalDataSourceImpl implements ScheduleLocalDataSource {
   @override
   Future<void> registerCourse(ScheduleCourse course) async {
     await registeredBox?.put(course.code, course.toMap());
+    await settingsBox?.put('approval_${course.code}', 'pending');
     for (final session in getCourseSessions(course)) {
       await scheduleBox?.put(session.id, session.toMap());
     }
@@ -202,6 +209,7 @@ class ScheduleLocalDataSourceImpl implements ScheduleLocalDataSource {
   @override
   Future<void> unregisterCourse(String courseCode) async {
     await registeredBox?.delete(courseCode);
+    await settingsBox?.delete('approval_$courseCode');
     final ids =
         scheduleBox?.values
             .map((value) => ScheduleSession.fromMap(value))
@@ -225,6 +233,18 @@ class ScheduleLocalDataSourceImpl implements ScheduleLocalDataSource {
   @override
   Future<void> deleteSession(String sessionId) =>
       scheduleBox?.delete(sessionId) ?? Future.value();
+
+  @override
+  String getCourseApprovalStatus(String courseCode) =>
+      settingsBox?.get('approval_$courseCode') ?? 'pending';
+
+  @override
+  bool isCourseLocked(String courseCode) =>
+      getCourseApprovalStatus(courseCode) == 'accepted';
+
+  @override
+  Future<void> setCourseApprovalStatus(String courseCode, String status) =>
+      settingsBox?.put('approval_$courseCode', status) ?? Future.value();
 }
 
 

@@ -1,14 +1,21 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_cubit.dart';
+import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_state_view.dart';
 import '../../../../core/widgets/app_top_bar.dart';
-import '../../domain/entities/user_profile_entity.dart';
+import '../../../../core/widgets/responsive_container.dart';
+import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../cubit/profile_cubit.dart';
 import '../cubit/profile_state.dart';
 import '../widgets/academic_stats_card.dart';
-import '../widgets/edit_profile_sheet.dart';
 import '../widgets/personal_info_card.dart';
 import '../widgets/profile_actions_card.dart';
 import '../widgets/profile_hero_card.dart';
@@ -24,6 +31,8 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _profileSub;
+
   @override
   void initState() {
     super.initState();
@@ -31,31 +40,40 @@ class _ProfilePageState extends State<ProfilePage> {
     if (cubit.state is ProfileInitial) {
       cubit.loadProfile();
     }
+    _listenToLiveProfileUpdates();
   }
 
-  void _openEditProfile(UserProfileEntity profile) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: context.surfaceColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => EditProfileSheet(
-        profile: profile,
-        onSave: (fullName, photoUrl) async {
-          await context.read<ProfileCubit>().updateProfile(
-                fullName: fullName,
-                photoUrl: photoUrl,
-              );
+  void _listenToLiveProfileUpdates() {
+    if (Firebase.apps.isEmpty) return;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    _profileSub = FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .snapshots()
+        .listen((snapshot) async {
           if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Profile updated')),
-          );
-        },
-      ),
-    );
+          final data = snapshot.data();
+          if (data != null && data['isDisabled'] == true) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Your account was disabled by Admin. Signing out...',
+                ),
+              ),
+            );
+            await context.read<AuthCubit>().signOut();
+            return;
+          }
+          await context.read<ProfileCubit>().loadProfile(showLoading: false);
+        });
+  }
+
+  @override
+  void dispose() {
+    _profileSub?.cancel();
+    super.dispose();
   }
 
   void _openSettings() {
@@ -76,7 +94,7 @@ class _ProfilePageState extends State<ProfilePage> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Sign out?'),
         content: const Text(
-          'You will be returned to the login screen when Firebase Authentication is connected.',
+          'You will be signed out and returned to the login screen.',
         ),
         actions: [
           TextButton(
@@ -84,13 +102,9 @@ class _ProfilePageState extends State<ProfilePage> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.of(dialogContext).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Signed out (demo mode)'),
-                ),
-              );
+              await context.read<AuthCubit>().signOut();
             },
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.danger,
@@ -128,42 +142,60 @@ class _ProfilePageState extends State<ProfilePage> {
                 context.read<ProfileCubit>().loadProfile(showLoading: false),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-              child: Column(
-                children: [
-                  AppTopBar(
-                    title: 'My profile',
-                    subtitle: 'Student account',
-                    userInitials: profile.initials,
-                    photoUrl: profile.photoUrl,
-                    actionIcon: Icons.settings_outlined,
-                    actionTooltip: 'App preferences',
-                    onActionTap: _openSettings,
-                    onAvatarTap: () => _openEditProfile(profile),
-                  ),
-                  const SizedBox(height: 18),
-                  ProfileHeroCard(
-                    profile: profile,
-                    onEditTap: () => _openEditProfile(profile),
-                  ),
-                  const SizedBox(height: 16),
-                  PersonalInfoCard(
-                    profile: profile,
-                    onEditTap: () => _openEditProfile(profile),
-                  ),
-                  const SizedBox(height: 16),
-                  AcademicStatsCard(
-                    gpa: profile.currentGpa,
-                    creditsCompleted: profile.creditsCompleted,
-                    totalCredits: profile.totalCredits,
-                  ),
-                  const SizedBox(height: 16),
-                  ProfileActionsCard(
-                    themeModeLabel: isDark ? 'Dark mode' : 'Light mode',
-                    onSettingsTap: _openSettings,
-                    onSignOutTap: _confirmSignOut,
-                  ),
-                ],
+              padding: const EdgeInsets.only(top: 14, bottom: 24),
+              child: ResponsiveContainer(
+                child: Column(
+                  children: [
+                    AppTopBar(
+                      title: 'My profile',
+                      subtitle: 'Student account',
+                      userInitials: profile.initials,
+                      photoUrl: profile.photoUrl,
+                      actionIcon: Icons.settings_outlined,
+                      actionTooltip: 'App preferences',
+                      onActionTap: _openSettings,
+                    ),
+                    const SizedBox(height: 18),
+                    ProfileHeroCard(profile: profile),
+                    const SizedBox(height: 12),
+                    AppCard(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.verified_user_outlined,
+                            size: 18,
+                            color: context.primaryAccent,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Full name, profile photo, GPA, and credits are managed by Admin.',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: context.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    PersonalInfoCard(profile: profile),
+                    const SizedBox(height: 16),
+                    AcademicStatsCard(
+                      gpa: profile.currentGpa,
+                      creditsCompleted: profile.creditsCompleted,
+                      totalCredits: profile.totalCredits,
+                    ),
+                    const SizedBox(height: 16),
+                    ProfileActionsCard(
+                      themeModeLabel: isDark ? 'Dark mode' : 'Light mode',
+                      onSettingsTap: _openSettings,
+                      onSignOutTap: _confirmSignOut,
+                    ),
+                  ],
+                ),
               ),
             ),
           );

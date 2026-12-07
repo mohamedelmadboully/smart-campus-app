@@ -22,4 +22,10 @@ class ScheduleRepositoryImpl {
   Future<void> addSession(ScheduleSession session) =>
       dataSource.addSession(session);
   Future<void> deleteSession(String id) => dataSource.deleteSession(id);
+  String getCourseApprovalStatus(String courseCode) =>
+      dataSource.getCourseApprovalStatus(courseCode);
+  bool isCourseLocked(String courseCode) =>
+      dataSource.isCourseLocked(courseCode);
+  Future<void> setCourseApprovalStatus(String courseCode, String status) =>
+      dataSource.setCourseApprovalStatus(courseCode, status);
 }

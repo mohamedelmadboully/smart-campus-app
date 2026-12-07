@@ -1,0 +1,21 @@
+{
+  "rules": {
+    "announcements": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      ".indexOn": ["timestamp"],
+      "$announcementId": {
+        ".validate": "newData.hasChildren(['title', 'body', 'timestamp'])",
+        "title": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 140"
+        },
+        "body": {
+          ".validate": "newData.isString() && newData.val().length > 0"
+        },
+        "timestamp": {
+          ".validate": "newData.isNumber()"
+        }
+      }
+    }
+  }
+}

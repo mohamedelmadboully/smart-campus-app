@@ -2,19 +2,26 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_cubit.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_section_header.dart';
 import '../../../../core/widgets/app_top_bar.dart';
+import '../../../../core/widgets/responsive_container.dart';
+import '../../../auth/presentation/cubit/auth_cubit.dart';
+import '../../../auth/presentation/cubit/auth_state.dart';
+import '../../../profile/presentation/cubit/profile_cubit.dart';
+import '../../../profile/presentation/cubit/profile_state.dart';
 import '../../data/datasources/schedule_local_datasource.dart';
 import '../../data/models/schedule_models.dart';
 import '../../data/repositories/schedule_repository_impl.dart';
+import '../../data/services/schedule_approval_sync_service.dart';
 
 class SchedulePage extends StatefulWidget {
-  const SchedulePage({super.key});
+  final bool adminOnlyMode;
+
+  const SchedulePage({super.key, this.adminOnlyMode = false});
 
   @override
   State<SchedulePage> createState() => _SchedulePageState();
@@ -41,6 +48,8 @@ class _SchedulePageState extends State<SchedulePage> {
   ];
 
   late final ScheduleRepositoryImpl _repository;
+  late final ScheduleApprovalSyncService _syncService;
+  StreamSubscription<Map<String, String>>? _approvalSyncSub;
   List<ScheduleSession> _sessions = [];
   List<ScheduleCourse> _catalog = [];
   String _semester = 'Fall';
@@ -51,20 +60,75 @@ class _SchedulePageState extends State<SchedulePage> {
   @override
   void initState() {
     super.initState();
+    _syncService = ScheduleApprovalSyncService();
     _initialize();
   }
 
   Future<void> _initialize() async {
     // Boxes are opened in main.dart. Tests that pump MyApp directly may not
     // run main(), so leave the feature in a safe empty-state in that case.
-    if (!Hive.isBoxOpen('registered_classes') ||
-        !Hive.isBoxOpen('schedule_classes')) {
-      _repository = ScheduleRepositoryImpl(ScheduleLocalDataSourceImpl());
-      await _load();
-      return;
-    }
     _repository = ScheduleRepositoryImpl(ScheduleLocalDataSourceImpl());
     await _load();
+    _startApprovalListener();
+    unawaited(_syncToCloud());
+  }
+
+  void _startApprovalListener() {
+    _approvalSyncSub?.cancel();
+    _approvalSyncSub = _syncService.watchCurrentStudentStatuses().listen((
+      remoteStatuses,
+    ) async {
+      var changed = false;
+      for (final entry in remoteStatuses.entries) {
+        if (entry.value == 'removed') {
+          if (_repository.getCompletedCourseCodes().contains(entry.key)) {
+            await _repository.unregisterCourse(entry.key);
+            changed = true;
+          }
+        } else if (_repository.getCourseApprovalStatus(entry.key) !=
+            entry.value) {
+          await _repository.setCourseApprovalStatus(entry.key, entry.value);
+          changed = true;
+        }
+      }
+      if (changed && mounted) {
+        await _load();
+      }
+    });
+  }
+
+  Future<void> _syncToCloud() async {
+    if (!mounted || _isAdmin) return;
+    final courseCodes = _sessions.map((s) => s.courseCode).toSet();
+    final courses = courseCodes.map((code) {
+      final session = _sessions.firstWhere((s) => s.courseCode == code);
+      return _catalog.firstWhere(
+        (c) => c.code == code,
+        orElse: () => ScheduleCourse(
+          code: code,
+          name: session.courseName,
+          creditHours: 3,
+          year: 'Custom',
+          semester: _semester,
+          prerequisites: const [],
+        ),
+      );
+    }).toList();
+
+    final profileState = context.read<ProfileCubit>().state;
+    final name = profileState is ProfileLoaded
+        ? profileState.profile.fullName
+        : null;
+    final email = profileState is ProfileLoaded
+        ? profileState.profile.email
+        : null;
+
+    await _syncService.syncStudentCourses(
+      courses: courses,
+      statusForCode: _repository.getCourseApprovalStatus,
+      studentNameOverride: name,
+      studentEmailOverride: email,
+    );
   }
 
   Future<void> _load() async {
@@ -93,6 +157,7 @@ class _SchedulePageState extends State<SchedulePage> {
 
   @override
   void dispose() {
+    _approvalSyncSub?.cancel();
     _temporaryChangeTimer?.cancel();
     super.dispose();
   }
@@ -156,7 +221,8 @@ class _SchedulePageState extends State<SchedulePage> {
     }
     _selectedCodes.clear();
     await _load();
-    _showMessage('Classes successfully registered.');
+    unawaited(_syncToCloud());
+    _showMessage('Classes registered and sent for Admin approval.');
   }
 
   void _showMessage(String message, {bool isError = false}) {
@@ -172,18 +238,41 @@ class _SchedulePageState extends State<SchedulePage> {
       );
   }
 
+  bool get _isAdmin {
+    final state = context.read<AuthCubit>().state;
+    return state is AuthAuthenticated && state.user.isAdmin;
+  }
+
+  Future<void> _setCourseApproval(String courseCode, String status) async {
+    await _repository.setCourseApprovalStatus(courseCode, status);
+    await _load();
+    if (!mounted) return;
+    _showMessage(
+      status == 'accepted'
+          ? '$courseCode accepted and locked. Student can no longer modify it.'
+          : '$courseCode unlocked for student changes.',
+    );
+  }
+
   Future<void> _editSession(ScheduleSession session) async {
+    final isLockedForStudent =
+        !_isAdmin && _repository.isCourseLocked(session.courseCode);
+    final options = [
+      'Assignment',
+      'Project',
+      if (!isLockedForStudent) 'Schedule change',
+      'Delete assignment/project',
+    ];
     final action = await showDialog<String>(
       context: context,
       builder: (dialogContext) => SimpleDialog(
-        title: Text('Edit ${session.courseCode}'),
+        title: Text(
+          isLockedForStudent
+              ? '${session.courseCode} · Tasks & Deadlines'
+              : 'Edit ${session.courseCode}',
+        ),
         children: [
-          for (final option in [
-            'Assignment',
-            'Project',
-            'Schedule change',
-            'Delete assignment/project',
-          ])
+          for (final option in options)
             SimpleDialogOption(
               onPressed: () => Navigator.pop(dialogContext, option),
               child: Padding(
@@ -629,8 +718,16 @@ class _SchedulePageState extends State<SchedulePage> {
   };
 
   Future<void> _unregister(String courseCode) async {
+    if (!_isAdmin && _repository.isCourseLocked(courseCode)) {
+      _showMessage(
+        '$courseCode was accepted by Admin and is locked. Students cannot drop it.',
+        isError: true,
+      );
+      return;
+    }
     await _repository.unregisterCourse(courseCode);
     await _load();
+    unawaited(_syncToCloud());
   }
 
   List<ScheduleSession> get _upcoming {
@@ -666,67 +763,126 @@ class _SchedulePageState extends State<SchedulePage> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     final isDark = context.watch<ThemeCubit>().isDark;
+    final authState = context.watch<AuthCubit>().state;
+    final isAdmin = authState is AuthAuthenticated && authState.user.isAdmin;
+    final profileState = context.watch<ProfileCubit>().state;
+    final userInitials = profileState is ProfileLoaded
+        ? profileState.profile.initials
+        : (isAdmin ? 'AD' : 'SC');
+    final photoUrl = profileState is ProfileLoaded
+        ? profileState.profile.photoUrl
+        : '';
+
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppTopBar(
-                title: 'Schedule',
-                subtitle: 'Offline class planner',
-                userInitials: 'MY',
-                actionIcon: isDark
-                    ? Icons.light_mode_outlined
-                    : Icons.dark_mode_outlined,
-                actionTooltip: isDark
-                    ? 'Switch to light mode'
-                    : 'Switch to dark mode',
-                onActionTap: () => context.read<ThemeCubit>().toggleTheme(),
-              ),
-              const SizedBox(height: 18),
-              const AppSectionHeader(
-                eyebrow: 'Weekly timetable',
-                title: 'Lecture schedule',
-              ),
-              const SizedBox(height: 12),
-              _buildTable(context),
-              const SizedBox(height: 24),
-              const AppSectionHeader(
-                eyebrow: 'Next events',
-                title: 'Upcoming schedule',
-              ),
-              const SizedBox(height: 12),
-              _buildUpcoming(context),
-              const SizedBox(height: 24),
-              const AppSectionHeader(
-                eyebrow: 'My enrollment',
-                title: 'Registered classes',
-              ),
-              const SizedBox(height: 12),
-              _buildRegistered(context),
-              const SizedBox(height: 20),
-              AppCard(
-                padding: EdgeInsets.zero,
-                child: ExpansionTile(
-                  leading: Icon(
-                    Icons.add_circle_outline,
-                    color: context.primaryAccent,
-                  ),
-                  title: const Text(
-                    'Register classes',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-                      child: _buildRegistration(context),
-                    ),
-                  ],
+          padding: const EdgeInsets.only(top: 12, bottom: 24),
+          child: ResponsiveContainer(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppTopBar(
+                  title: widget.adminOnlyMode
+                      ? 'Schedule Approvals'
+                      : 'Schedule',
+                  subtitle: isAdmin
+                      ? 'Admin approval mode'
+                      : 'Offline class planner',
+                  userInitials: userInitials,
+                  photoUrl: photoUrl,
+                  actionIcon: isDark
+                      ? Icons.light_mode_outlined
+                      : Icons.dark_mode_outlined,
+                  actionTooltip: isDark
+                      ? 'Switch to light mode'
+                      : 'Switch to dark mode',
+                  onActionTap: () => context.read<ThemeCubit>().toggleTheme(),
                 ),
-              ),
-            ],
+                if (isAdmin) ...[
+                  const SizedBox(height: 14),
+                  AppCard(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.admin_panel_settings_outlined,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Admin Mode: Review student course registrations below and tap Accept & Lock to prevent further student edits.',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: context.textSecondary,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 18),
+                if (widget.adminOnlyMode) ...[
+                  const AppSectionHeader(
+                    eyebrow: 'Student requests',
+                    title: 'Registered classes to approve',
+                  ),
+                  const SizedBox(height: 12),
+                  _buildRegistered(context),
+                  const SizedBox(height: 24),
+                  const AppSectionHeader(
+                    eyebrow: 'Weekly timetable',
+                    title: 'Current student schedule',
+                  ),
+                  const SizedBox(height: 12),
+                  _buildTable(context),
+                ] else ...[
+                  const AppSectionHeader(
+                    eyebrow: 'Weekly timetable',
+                    title: 'Lecture schedule',
+                  ),
+                  const SizedBox(height: 12),
+                  _buildTable(context),
+                  const SizedBox(height: 24),
+                  const AppSectionHeader(
+                    eyebrow: 'Next events',
+                    title: 'Upcoming schedule',
+                  ),
+                  const SizedBox(height: 12),
+                  _buildUpcoming(context),
+                  const SizedBox(height: 24),
+                  const AppSectionHeader(
+                    eyebrow: 'My enrollment',
+                    title: 'Registered classes',
+                  ),
+                  const SizedBox(height: 12),
+                  _buildRegistered(context),
+                  const SizedBox(height: 20),
+                  AppCard(
+                    padding: EdgeInsets.zero,
+                    child: ExpansionTile(
+                      leading: Icon(
+                        Icons.add_circle_outline,
+                        color: context.primaryAccent,
+                      ),
+                      title: const Text(
+                        'Register classes',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                          child: _buildRegistration(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1060,43 +1216,149 @@ class _SchedulePageState extends State<SchedulePage> {
               prerequisites: const [],
             ),
           );
+          final approvalStatus = _repository.getCourseApprovalStatus(code);
+          final isLocked = approvalStatus == 'accepted';
+          final isRejected = approvalStatus == 'rejected';
+          final authState = context.watch<AuthCubit>().state;
+          final isAdmin =
+              authState is AuthAuthenticated && authState.user.isAdmin;
+          final badgeColor = isLocked
+              ? const Color(0xFF16A34A)
+              : isRejected
+              ? AppColors.danger
+              : AppColors.orange;
+          final badgeLabel = isLocked
+              ? 'Accepted · Locked'
+              : isRejected
+              ? 'Rejected by Admin'
+              : 'Pending admin approval';
+
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${course.code} · ${course.name}',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: context.textPrimary,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${course.code} · ${course.name}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: context.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '${course.creditHours} credit hours',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: context.textMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: badgeColor.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  isLocked
+                                      ? Icons.lock_outline_rounded
+                                      : Icons.hourglass_bottom_rounded,
+                                  size: 13,
+                                  color: badgeColor,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  badgeLabel,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: badgeColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!isAdmin && isLocked) ...[
+                      IconButton(
+                        tooltip: 'Add assignment / project deadline',
+                        onPressed: () => _editSession(courseSession),
+                        icon: const Icon(Icons.assignment_add),
+                      ),
+                      Tooltip(
+                        message:
+                            'Accepted by Admin — course registration locked',
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Icon(
+                            Icons.lock_rounded,
+                            color: context.textMuted,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${course.creditHours} credit hours',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: context.textMuted,
-                        ),
+                    ] else ...[
+                      IconButton(
+                        tooltip: 'Edit class',
+                        onPressed: () => _editSession(courseSession),
+                        icon: const Icon(Icons.edit_outlined),
+                      ),
+                      IconButton(
+                        tooltip: 'Unregister class',
+                        onPressed: () => _unregister(code),
+                        icon: const Icon(Icons.delete_outline),
+                        color: const Color(0xFFDC2626),
                       ),
                     ],
+                  ],
+                ),
+                if (isAdmin) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      if (!isLocked)
+                        FilledButton.icon(
+                          onPressed: () =>
+                              _setCourseApproval(code, 'accepted'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF16A34A),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                          ),
+                          icon: const Icon(
+                            Icons.check_circle_outline,
+                            size: 16,
+                          ),
+                          label: const Text('Accept & Lock'),
+                        )
+                      else
+                        OutlinedButton.icon(
+                          onPressed: () => _setCourseApproval(code, 'pending'),
+                          icon: const Icon(Icons.lock_open_outlined, size: 16),
+                          label: const Text('Unlock for Student'),
+                        ),
+                    ],
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Edit class',
-                  onPressed: () => _editSession(courseSession),
-                  icon: const Icon(Icons.edit_outlined),
-                ),
-                IconButton(
-                  tooltip: 'Unregister class',
-                  onPressed: () => _unregister(code),
-                  icon: const Icon(Icons.delete_outline),
-                  color: const Color(0xFFDC2626),
-                ),
+                ],
               ],
             ),
           );

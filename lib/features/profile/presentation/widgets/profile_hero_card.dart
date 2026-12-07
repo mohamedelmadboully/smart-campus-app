@@ -74,30 +74,32 @@ class ProfileHeroCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Tooltip(
-            message: 'Edit profile',
-            child: Material(
-              color: const Color(0x1FFFFFFF),
-              shape: const CircleBorder(
-                side: BorderSide(color: Color(0x4DFFFFFF)),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: onEditTap,
-                customBorder: const CircleBorder(),
-                child: const SizedBox(
-                  width: 38,
-                  height: 38,
-                  child: Icon(
-                    Icons.edit_outlined,
-                    size: 18,
-                    color: Colors.white,
+          if (onEditTap != null) ...[
+            const SizedBox(width: 8),
+            Tooltip(
+              message: 'Edit profile',
+              child: Material(
+                color: const Color(0x1FFFFFFF),
+                shape: const CircleBorder(
+                  side: BorderSide(color: Color(0x4DFFFFFF)),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: onEditTap,
+                  customBorder: const CircleBorder(),
+                  child: const SizedBox(
+                    width: 38,
+                    height: 38,
+                    child: Icon(
+                      Icons.edit_outlined,
+                      size: 18,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

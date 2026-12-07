@@ -59,6 +59,17 @@ class PersonalInfoCard extends StatelessWidget {
             label: 'Faculty',
             value: profile.faculty,
           ),
+          Divider(height: 20, color: context.dividerColor),
+          _InfoRow(
+            label: 'Account status',
+            value: profile.statusLabel,
+          ),
+          Divider(height: 20, color: context.dividerColor),
+          _InfoRow(
+            label: 'Joined',
+            value:
+                '${profile.createdAt.year}-${profile.createdAt.month.toString().padLeft(2, '0')}-${profile.createdAt.day.toString().padLeft(2, '0')}',
+          ),
         ],
       ),
     );

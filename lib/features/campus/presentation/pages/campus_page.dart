@@ -6,6 +6,7 @@ import '../../../../core/theme/theme_cubit.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_state_view.dart';
 import '../../../../core/widgets/app_top_bar.dart';
+import '../../../../core/widgets/responsive_container.dart';
 import '../../../profile/presentation/cubit/profile_cubit.dart';
 import '../../../profile/presentation/cubit/profile_state.dart';
 import '../../domain/entities/campus_entity.dart';
@@ -57,7 +58,10 @@ class _CampusPageState extends State<CampusPage> {
             builder: (context, profileState) {
               final initials = profileState is ProfileLoaded
                   ? profileState.profile.initials
-                  : 'MY';
+                  : 'SC';
+              final photoUrl = profileState is ProfileLoaded
+                  ? profileState.profile.photoUrl
+                  : '';
 
               return RefreshIndicator(
                 color: context.primaryAccent,
@@ -66,14 +70,16 @@ class _CampusPageState extends State<CampusPage> {
                 ),
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  padding: const EdgeInsets.only(top: 14, bottom: 24),
+                  child: ResponsiveContainer(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AppTopBar(
                         title: 'Campus information',
                         subtitle: 'Universities in Egypt',
                         userInitials: initials,
+                        photoUrl: photoUrl,
                         actionIcon: isDark
                             ? Icons.light_mode_outlined
                             : Icons.dark_mode_outlined,
@@ -163,6 +169,7 @@ class _CampusPageState extends State<CampusPage> {
                           ),
                         ),
                     ],
+                    ),
                   ),
                 ),
               );
