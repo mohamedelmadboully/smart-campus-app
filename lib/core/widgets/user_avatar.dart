@@ -43,6 +43,9 @@ class UserAvatar extends StatelessWidget {
               fit: BoxFit.cover,
               width: size,
               height: size,
+              cacheWidth: (size * 2).round(),
+              cacheHeight: (size * 2).round(),
+              filterQuality: FilterQuality.medium,
               errorBuilder: (_, _, _) => _InitialsFallback(
                 initials: initials,
                 fontSize: fontSize,

@@ -6,6 +6,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_cubit.dart';
+import '../../../../core/widgets/app_animations.dart';
 import '../../../../core/widgets/app_icon_badge.dart';
 import '../../../../core/widgets/app_section_header.dart';
 import '../../../../core/widgets/app_state_view.dart';
@@ -291,8 +292,9 @@ class _HomePageState extends State<HomePage> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.only(top: 14, bottom: 24),
                       child: ResponsiveContainer(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: AppFadeSlideIn(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           AppTopBar(
                             title: _greetingForNow(now),
@@ -389,6 +391,7 @@ class _HomePageState extends State<HomePage> {
                             ),
                           ),
                         ],
+                          ),
                         ),
                       ),
                     ),

@@ -7,9 +7,6 @@ abstract class HomeRemoteDataSource {
 class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
   @override
   Future<HomeDataModel> fetchHomeData() async {
-    // Demo delay simulating async fetch (Hive + Realtime DB + REST API)
-    await Future.delayed(const Duration(milliseconds: 300));
-
     return HomeDataModel(
       greeting: 'Good morning',
       dateLabel: 'Monday, March 24',

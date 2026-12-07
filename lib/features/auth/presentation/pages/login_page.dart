@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_cubit.dart';
+import '../../../../core/widgets/app_animations.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../../data/services/auth_validators.dart';
@@ -100,7 +101,8 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      AppGradientCard(
+                      AppFadeSlideIn(
+                        child: AppGradientCard(
                         colors: const [AppColors.navyStart, AppColors.navyEnd],
                         padding: const EdgeInsets.all(22),
                         child: Column(
@@ -160,6 +162,7 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                           ],
                         ),
+                      ),
                       ),
                       const SizedBox(height: 20),
                       if (!authCubit.isFirebaseEnabled) ...[
@@ -227,9 +230,13 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(height: 14),
                       ],
-                      AppCard(
-                        padding: const EdgeInsets.all(20),
-                        child: Form(
+                      AnimatedSize(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        alignment: Alignment.topCenter,
+                        child: AppCard(
+                          padding: const EdgeInsets.all(20),
+                          child: Form(
                           key: _formKey,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -404,6 +411,7 @@ class _LoginPageState extends State<LoginPage> {
                             ],
                           ),
                         ),
+                      ),
                       ),
                       const SizedBox(height: 16),
                       Wrap(

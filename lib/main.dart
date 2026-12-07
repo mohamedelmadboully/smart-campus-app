@@ -109,18 +109,29 @@ class AuthGate extends StatelessWidget {
         }
       },
       builder: (context, state) {
+        final Widget child;
         if (state is AuthInitial) {
-          return const Scaffold(
+          child = const Scaffold(
+            key: ValueKey('auth_loading'),
             body: Center(child: CircularProgressIndicator()),
           );
+        } else if (state is AuthAuthenticated) {
+          child = state.user.isAdmin
+              ? const AdminShell(key: ValueKey('admin_shell'))
+              : const AppShell(key: ValueKey('student_shell'));
+        } else {
+          child = const LoginPage(key: ValueKey('login_page'));
         }
-        if (state is AuthAuthenticated) {
-          if (state.user.isAdmin) {
-            return const AdminShell();
-          }
-          return const AppShell();
-        }
-        return const LoginPage();
+
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (widget, animation) {
+            return FadeTransition(opacity: animation, child: widget);
+          },
+          child: child,
+        );
       },
     );
   }

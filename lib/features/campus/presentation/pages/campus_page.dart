@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_cubit.dart';
+import '../../../../core/widgets/app_animations.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_state_view.dart';
 import '../../../../core/widgets/app_top_bar.dart';
@@ -68,109 +69,135 @@ class _CampusPageState extends State<CampusPage> {
                 onRefresh: () => context.read<CampusCubit>().loadCampuses(
                   showLoading: false,
                 ),
-                child: SingleChildScrollView(
+                child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.only(top: 14, bottom: 24),
-                  child: ResponsiveContainer(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AppTopBar(
-                        title: 'Campus information',
-                        subtitle: 'Universities in Egypt',
-                        userInitials: initials,
-                        photoUrl: photoUrl,
-                        actionIcon: isDark
-                            ? Icons.light_mode_outlined
-                            : Icons.dark_mode_outlined,
-                        actionTooltip: isDark
-                            ? 'Switch to light mode'
-                            : 'Switch to dark mode',
-                        onActionTap: () =>
-                            context.read<ThemeCubit>().toggleTheme(),
-                        onAvatarTap: widget.onOpenProfile,
-                      ),
-                      const SizedBox(height: 18),
-                      AppGradientCard(
-                        colors: const [AppColors.navyStart, AppColors.navyEnd],
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 46,
-                              height: 46,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: const Icon(
-                                Icons.account_balance_outlined,
-                                color: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Egypt higher education',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    campuses.isEmpty
-                                        ? 'No campus records found'
-                                        : '${campuses.length} institutions available',
-                                    style: TextStyle(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.72,
-                                      ),
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      if (campuses.isEmpty)
-                        AppCard(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            children: [
-                              Icon(
-                                Icons.search_off_rounded,
-                                size: 42,
-                                color: context.textMuted,
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                'No campus information available',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  color: context.textPrimary,
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 14, bottom: 18),
+                        child: ResponsiveContainer(
+                          child: AppFadeSlideIn(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                AppTopBar(
+                                  title: 'Campus information',
+                                  subtitle: 'Universities in Egypt',
+                                  userInitials: initials,
+                                  photoUrl: photoUrl,
+                                  actionIcon: isDark
+                                      ? Icons.light_mode_outlined
+                                      : Icons.dark_mode_outlined,
+                                  actionTooltip: isDark
+                                      ? 'Switch to light mode'
+                                      : 'Switch to dark mode',
+                                  onActionTap: () =>
+                                      context.read<ThemeCubit>().toggleTheme(),
+                                  onAvatarTap: widget.onOpenProfile,
                                 ),
-                              ),
-                            ],
-                          ),
-                        )
-                      else
-                        ...campuses.map(
-                          (campus) => Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: _CampusCard(campus: campus),
+                                const SizedBox(height: 18),
+                                AppGradientCard(
+                                  colors: const [
+                                    AppColors.navyStart,
+                                    AppColors.navyEnd,
+                                  ],
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 46,
+                                        height: 46,
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.12,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                        ),
+                                        child: const Icon(
+                                          Icons.account_balance_outlined,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            const Text(
+                                              'Egypt higher education',
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 17,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              campuses.isEmpty
+                                                  ? 'No campus records found'
+                                                  : '${campuses.length} institutions available',
+                                              style: TextStyle(
+                                                color: Colors.white.withValues(
+                                                  alpha: 0.72,
+                                                ),
+                                                fontSize: 13,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                    ],
+                      ),
                     ),
-                  ),
+                    if (campuses.isEmpty)
+                      SliverToBoxAdapter(
+                        child: ResponsiveContainer(
+                          child: AppCard(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              children: [
+                                Icon(
+                                  Icons.search_off_rounded,
+                                  size: 42,
+                                  color: context.textMuted,
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  'No campus information available',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: context.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      SliverPadding(
+                        padding: const EdgeInsets.only(bottom: 24),
+                        sliver: SliverList.separated(
+                          itemCount: campuses.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (context, index) => ResponsiveContainer(
+                            child: RepaintBoundary(
+                              child: _CampusCard(campus: campuses[index]),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               );
             },

@@ -34,7 +34,6 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   @override
   Future<UserProfileModel> fetchProfile() async {
     if (!_hasFirebaseUser) {
-      await Future.delayed(const Duration(milliseconds: 150));
       return _demoProfile;
     }
 
@@ -130,7 +129,6 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     final cleanPhotoUrl = photoUrl.trim();
 
     if (!_hasFirebaseUser) {
-      await Future.delayed(const Duration(milliseconds: 150));
       _demoProfile = UserProfileModel(
         uid: _demoProfile.uid,
         fullName: cleanName,

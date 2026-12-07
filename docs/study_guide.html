@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دليل مذاكرة Smart Campus App — مناقشة Mobile Computing</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111c2e;
+      --surface-2: #17253d;
+      --border: #24344d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --secondary: #cbd5e1;
+      --primary: #2dd4bf;
+      --primary-dark: #0d9488;
+      --primary-tint: rgba(45, 212, 191, 0.14);
+      --orange: #fb923c;
+      --orange-tint: rgba(251, 146, 60, 0.14);
+      --green: #4ade80;
+      --green-tint: rgba(74, 222, 128, 0.14);
+      --danger: #f87171;
+      --danger-tint: rgba(248, 113, 113, 0.14);
+      --indigo: #a78bfa;
+      --navy-grad: linear-gradient(135deg, #0b2545, #133b66);
+      --radius: 16px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    body.light {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --secondary: #334155;
+      --primary: #0d9488;
+      --primary-dark: #0f766e;
+      --primary-tint: #e6f4f1;
+      --orange: #ea580c;
+      --orange-tint: #fff1e6;
+      --green: #16a34a;
+      --green-tint: #dcfce7;
+      --danger: #dc2626;
+      --danger-tint: #fef2f2;
+      --indigo: #6d28d9;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Cairo", "Tajawal", "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+      transition: background 0.25s, color 0.25s;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+    }
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.05rem;
+    }
+    .brand-badge {
+      background: var(--primary-tint);
+      color: var(--primary);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .progress-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .progress-bar {
+      width: 80px;
+      height: 7px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.3s ease;
+    }
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.86rem;
+      transition: transform 0.15s, border-color 0.2s;
+    }
+    .btn:hover { border-color: var(--primary); transform: translateY(-1px); }
+
+    /* Layout */
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 18px 80px;
+    }
+
+    /* Hero */
+    .hero {
+      background: var(--navy-grad);
+      color: #fff;
+      border-radius: 22px;
+      padding: 32px 26px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero h1 {
+      font-size: clamp(1.6rem, 3vw, 2.3rem);
+      font-weight: 900;
+      margin-bottom: 10px;
+    }
+    .hero p {
+      color: rgba(255, 255, 255, 0.84);
+      max-width: 760px;
+      font-size: 1rem;
+    }
+    .hero-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .chip {
+      background: rgba(255, 255, 255, 0.13);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    /* Nav tabs */
+    .nav-pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 24px;
+    }
+    .nav-pill {
+      white-space: nowrap;
+      text-decoration: none;
+      color: var(--secondary);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 9px 15px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+    .nav-pill:hover, .nav-pill.active {
+      background: var(--primary-tint);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* Section cards */
+    section {
+      margin-bottom: 30px;
+      scroll-margin-top: 84px;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .section-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .study-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 999px;
+      user-select: none;
+    }
+    .study-check input { accent-color: var(--primary); width: 16px; height: 16px; }
+    .study-check.done {
+      background: var(--green-tint);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .card h3 {
+      font-size: 1.08rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card p, .card li {
+      color: var(--secondary);
+      font-size: 0.94rem;
+    }
+    .card ul, .card ol {
+      padding-right: 20px;
+      margin-top: 6px;
+    }
+    .card li { margin-bottom: 6px; }
+
+    .tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+    .tag-primary { background: var(--primary-tint); color: var(--primary); }
+    .tag-orange { background: var(--orange-tint); color: var(--orange); }
+    .tag-green { background: var(--green-tint); color: var(--green); }
+    .tag-danger { background: var(--danger-tint); color: var(--danger); }
+
+    code {
+      font-family: Consolas, "Cascadia Code", monospace;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.85em;
+      direction: ltr;
+      display: inline-block;
+      color: var(--primary);
+    }
+
+    /* Flow Diagram */
+    .flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 18px;
+      background: var(--surface-2);
+      border-radius: 14px;
+      border: 1px dashed var(--border);
+      margin-top: 12px;
+    }
+    .flow-box {
+      background: var(--surface);
+      border: 1px solid var(--primary);
+      padding: 10px 16px;
+      border-radius: 12px;
+      text-align: center;
+      min-width: 130px;
+    }
+    .flow-box strong { display: block; color: var(--primary); font-size: 0.95rem; }
+    .flow-box span { font-size: 0.78rem; color: var(--muted); }
+    .flow-arrow { font-size: 1.3rem; color: var(--muted); font-weight: 900; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 580px;
+    }
+    th, td {
+      padding: 12px 14px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+    th {
+      background: var(--surface-2);
+      font-weight: 800;
+      color: var(--primary);
+    }
+    td { color: var(--secondary); }
+
+    /* Search & File Map */
+    .search-input {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      margin-bottom: 14px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+
+    .file-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .file-item:last-child { border-bottom: none; }
+    .file-path { direction: ltr; font-family: Consolas, monospace; font-size: 0.85rem; color: var(--primary); font-weight: 700; }
+    .file-desc { color: var(--secondary); font-size: 0.9rem; flex: 1; min-width: 240px; }
+
+    /* Q&A Accordion */
+    .qa-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    .qa-q {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      text-align: right;
+      padding: 16px 18px;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .qa-q:hover { background: var(--surface-2); }
+    .qa-arrow { transition: transform 0.2s; color: var(--primary); font-size: 1.1rem; }
+    .qa-item.open .qa-arrow { transform: rotate(180deg); }
+    .qa-a {
+      display: none;
+      padding: 0 18px 16px;
+      color: var(--secondary);
+      font-size: 0.94rem;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+    .qa-item.open .qa-a { display: block; }
+
+    /* Demo Steps */
+    .step-row {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .step-row:last-child { border-bottom: none; }
+    .step-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--primary-tint);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.86rem;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>🎓 Smart Campus — دليل المناقشة</span>
+        <span class="brand-badge">FCDS · AlexU</span>
+      </div>
+      <div class="controls">
+        <div class="progress-pill">
+          <span id="progressText">المذاكرة: 0%</span>
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+        <button class="btn" id="themeBtn">☀️ وضع فاتح</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero">
+      <h1>ازاي تشرح مشروع Smart Campus App في المناقشة؟ 🚀</h1>
+      <p>
+        الموقع ده معمول مخصوص عشان تذاكر كل حتة في التطبيق <strong>بالمصري وببساطة</strong> قبل مناقشة مادة
+        <strong>Mobile Computing</strong> — من أول الـ Clean Architecture لحد Firebase وHive وREST API وصلاحيات الأدمن والطالب على الموبايلين، ومعاه <strong>بنك أسئلة الدكتور</strong> وخطة العرض العملي.
+      </p>
+      <div class="hero-chips">
+        <span class="chip">Flutter + BLoC/Cubit</span>
+        <span class="chip">Firebase Auth (@alexu.eg)</span>
+        <span class="chip">Cloud Firestore</span>
+        <span class="chip">Realtime Database</span>
+        <span class="chip">Hive Offline (Airplane Mode)</span>
+        <span class="chip">SharedPreferences</span>
+        <span class="chip">REST API (http)</span>
+        <span class="chip">Admin RBAC + 2-Phone Sync</span>
+      </div>
+    </div>
+
+    <nav class="nav-pills">
+      <a class="nav-pill active" href="#arch">1. المعمارية (Architecture)</a>
+      <a class="nav-pill" href="#req6">2. المتطلبات الـ 6</a>
+      <a class="nav-pill" href="#rbac">3. الأدمن vs الطالب</a>
+      <a class="nav-pill" href="#files">4. خريطة الملفات</a>
+      <a class="nav-pill" href="#qa">5. أسئلة المناقشة (18 سؤال)</a>
+      <a class="nav-pill" href="#demo">6. سيناريو العرض العملي</a>
+    </nav>
+
+    <!-- 1. Architecture -->
+    <section id="arch">
+      <div class="section-head">
+        <h2 class="section-title">🏗️ 1. المعمارية (Clean Architecture + Cubit)</h2>
+        <label class="study-check"><input type="checkbox" data-topic="arch"> ذاكرت الجزء ده</label>
+      </div>
+      <div class="card">
+        <p>
+          أول سؤال ممكن يتسأل: <strong>"قسمتوا الكود إزاي؟"</strong> — قول للدكتور بكل ثقة:
+          إحنا شغالين بـ <strong>Feature-First Clean Architecture</strong> مع <strong>BLoC / Cubit</strong> لإدارة الحالة (State Management).
+          يعني كل ميزة (<code>auth</code>, <code>home</code>, <code>schedule</code>, <code>announcements</code>, <code>campus</code>, <code>profile</code>, <code>admin</code>) مفصولة في فولدر لوحدها، وجواها 3 طبقات:
+        </p>
+        <div class="flow">
+          <div class="flow-box"><strong>Presentation</strong><span>Pages + Widgets + Cubit</span></div>
+          <span class="flow-arrow">⬅</span>
+          <div class="flow-box"><strong>Domain</strong><span>Entities + UseCases + Repo Interface</span></div>
+          <span class="flow-arrow">⬅</span>
+          <div class="flow-box"><strong>Data</strong><span>Models + Repo Impl + DataSources</span></div>
+          <span class="flow-arrow">⬅</span>
+          <div class="flow-box"><strong>External / Local</strong><span>Firebase · Hive · SharedPrefs · REST API</span></div>
+        </div>
+        <ul style="margin-top: 14px;">
+          <li><strong>ليه فصلنا الطبقات؟</strong> عشان الـ UI ميبقاش مرتبط مباشرة بـ Firebase أو Hive؛ لو غيرنا الـ API أو الداتابيز بنعدل في طبقة الـ <code>data</code> بس من غير ما نكسر الشاشات.</li>
+          <li><strong>إزاي الشاشات بتتفتح؟</strong> في <code>main.dart</code> عندنا <code>AuthGate</code> بيسمع لـ <code>AuthCubit</code>: لو مش عامل Login يفتح <code>LoginPage</code>، لو طالب يفتح <code>AppShell</code> (5 تبويبات)، ولو أدمن (<code>admin@alexu.eg</code>) يفتح <code>AdminShell</code> (4 تبويبات).</li>
+          <li><strong>تحسينات الأداء والأنيميشن:</strong> شيلنا أي delays وهمية، عملنا <code>SliverList</code> في شاشة الجامعات عشان يبني الكروت Lazy، وضفنا <code>cacheWidth/cacheHeight</code> للصور، مع انتقالات ناعمة بـ <code>AnimatedSwitcher</code> و<code>AppFadeSlideIn</code> و<code>AnimatedSize</code>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 2. The 6 Requirements -->
+    <section id="req6">
+      <div class="section-head">
+        <h2 class="section-title">✅ 2. شرح الـ 6 متطلبات الإجبارية بالتفصيل</h2>
+        <label class="study-check"><input type="checkbox" data-topic="req6"> ذاكرت الجزء ده</label>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>📱 1) Flutter UI & Navigation <span class="tag tag-primary">Material 3</span></h3>
+          <ul>
+            <li>عندنا <strong>6+ شاشات رئيسية</strong>: Login/Register، Home، Schedule، Updates، Campus Info، Profile (+ شاشات Admin المنفصلة).</li>
+            <li>التنقل بـ <code>AppBottomNavBar</code> + <code>IndexedStack</code> (عشان يحفظ حالة كل Tab وميعملش Reload كل شوية) + <code>AppRoutes</code> للـ Named Routes.</li>
+            <li><strong>Accessibility & Dynamic Layout:</strong> كل الشاشات جوّه <code>ResponsiveContainer</code> و<code>SingleChildScrollView</code>، ومعمول عليها Widget Test بتكبير الخط <code>1.6x</code> بدون أي Overflow، مع Light & Dark Mode بـ Contrast عالي.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>🔐 2) Firebase Authentication <span class="tag tag-orange">قيود أمان</span></h3>
+          <ul>
+            <li>تسجيل حساب جديد (Register)، تسجيل دخول (Login)، وخروج (Logout) بـ Email & Password.</li>
+            <li><strong>بقاء الجلسة شغالة:</strong> <code>AuthCubit</code> بيسمع لـ <code>FirebaseAuth.instance.authStateChanges()</code>، فلو قفلت التطبيق وفتحته تاني بتفضل مسجل دخول.</li>
+            <li><strong>القيود اللي ضفناها (<code>AuthValidators</code>):</strong>
+              <ul>
+                <li>الإيميل لازم ينتهي بـ <code>@alexu.eg</code>.</li>
+                <li>الباسورد: 8 حروف على الأقل + حرف كبير + حرف صغير + رقم (مع Checklist أخضر لايف أثناء الكتابة).</li>
+                <li>رسائل خطأ واضحة لكل كود خطأ في Firebase (<code>invalid-credential</code>, <code>email-already-in-use</code>, <code>network-request-failed</code>...).</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>👤 3) Cloud Firestore (User Profile) <span class="tag tag-primary">users/{uid}</span></h3>
+          <ul>
+            <li>أول ما الطالب يعمل Register، بيتعمل Document في Collection اسمها <code>users</code> والـ Document ID هو <code>user.uid</code>.</li>
+            <li>الحقول: <code>name</code>, <code>email</code>, <code>photoUrl</code>, <code>student_id</code>, <code>faculty</code>, <code>current_gpa</code>, <code>credits_completed</code>, <code>total_credits</code>, <code>status_label</code>, <code>isDisabled</code>, <code>createdAt</code>.</li>
+            <li><strong>الصورة بدون Firebase Storage:</strong> بنخزن لينك الصورة في <code>photoUrl</code> ونعرضها بـ <code>Image.network</code> جوه <code>UserAvatar</code>؛ لو اللينك فاضي أو فشل التحميل بيعرض أول حرفين من اسم الطالب (Initials) تلقائياً.</li>
+            <li><strong>أمان البيانات:</strong> الطالب يحط اسمه وصورته أول مرة في التسجيل بس؛ بعد كده البروفايل <strong>Read-Only</strong> والأدمن بس اللي يعدّل الاسم، الصورة، الـ GPA، الساعات، وحالة الحساب وبيسمّع Live في موبايل الطالب!</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>📢 4) Realtime Database (Announcements) <span class="tag tag-green">Live Stream</span></h3>
+          <ul>
+            <li>متخزنة تحت Node اسمها <code>/announcements</code> بالحقول: <code>title</code>, <code>body</code>, <code>timestamp</code> (بـ <code>ServerValue.timestamp</code>).</li>
+            <li>شاشة <code>AnnouncementsPage</code> وكمان جزء <em>Latest Updates</em> في الـ <code>HomePage</code> شغالين بـ <code>StreamBuilder</code> على <code>ref('announcements').onValue</code>.</li>
+            <li>يعني أي إعلان يتضاف أو يتعدل أو يتمسح (من موبايل الأدمن أو من Firebase Console) <strong>بيظهر لحظياً عند الطلبة من غير Refresh</strong>.</li>
+            <li>الأدمن كمان عنده زرار <strong>قفل/فتح الـ Updates</strong> مربوط بـ Firestore (<code>app_settings/updates</code>) عشان يقفلها على الكل في لحظة.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>📅 5) Offline Schedule (Hive + SharedPrefs) <span class="tag tag-orange">Airplane Mode</span></h3>
+          <ul>
+            <li>مستخدمين <strong>Hive</strong> بـ 3 Boxes مفتوحين في <code>main.dart</code>: <code>registered_classes</code>، <code>schedule_classes</code>، <code>schedule_settings</code>.</li>
+            <li>الطالب يقدر يسجل مواد (مع فحص الـ Prerequisites وتعارض المواعيد)، يضيف Assignments وProjects، يعدّل مواعيد، أو يحذف — <strong>شغال 100% في وضع الطيران (Airplane Mode)</strong>.</li>
+            <li><strong>SharedPreferences:</strong> في <code>ThemeCubit</code> بنحفظ <code>theme_mode</code> (<code>dark</code> أو <code>light</code>) وبنرجعه في <code>main()</code> قبل <code>runApp</code> عشان الثيم يفضل محفوظ بعد قفل وفتح التطبيق.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>🌐 6) External REST API (Campus Info) <span class="tag tag-primary">http package</span></h3>
+          <ul>
+            <li>شاشة <code>CampusPage</code> بتجيب قائمة الجامعات المصرية Live من API عام مجاني: <code>universities.hipolabs.com/search?country=Egypt</code> باستخدام باكدج <code>http</code> وTimeout 15 ثانية.</li>
+            <li>بتحول الـ JSON لـ Dart Model (<code>CampusModel.fromJson</code>).</li>
+            <li>فيها Loading Indicator أثناء التحميل، ولو النت فاصل بتعرض رسالة خطأ واضحة وزرار <strong>Try again</strong>، والـ List مبنية بـ <code>SliverList</code> عشان السكرول يكون سريع جداً.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Admin vs Student RBAC -->
+    <section id="rbac">
+      <div class="section-head">
+        <h2 class="section-title">🛡️ 3. نظام الصلاحيات (Admin vs Student) ومزامنة الموبايلين</h2>
+        <label class="study-check"><input type="checkbox" data-topic="rbac"> ذاكرت الجزء ده</label>
+      </div>
+      <div class="card">
+        <p style="margin-bottom: 14px;">
+          دي ميزة إضافية قوية جداً في مشروعنا (Role-Based Access Control): أول ما تعمل Login، التطبيق بيشوف الإيميل في <code>AppConfig.adminEmail</code> (<code>admin@alexu.eg</code>):
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الميزة / الصلاحية</th>
+                <th>حساب الطالب (<code>*@alexu.eg</code>)</th>
+                <th>حساب الأدمن (<code>admin@alexu.eg</code>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>الواجهة الرئيسية</td>
+                <td><code>AppShell</code> (5 تبويبات: Home, Schedule, Updates, Campus, Profile)</td>
+                <td><code>AdminShell</code> (4 تبويبات: Announcements, Schedules, Students, Admin)</td>
+              </tr>
+              <tr>
+                <td>الإعلانات (Updates)</td>
+                <td>قراءة فقط (Read-Only) — مفيش زر إضافة ولا تعديل/حذف</td>
+                <td>إضافة / تعديل / حذف إعلانات + زر <strong>قفل/فتح الـ Updates</strong> على الكل</td>
+              </tr>
+              <tr>
+                <td>الجدول والمواد</td>
+                <td>يسجل مواد (تتبعت Live للأدمن). لو المادة اتقبلت 🔒 مينفعش يمسحها أو يغير ميعادها، بس يقدر يضيف Assignments/Projects</td>
+                <td>يشوف كل أكونتات الطلبة اللي سجلت Live (<code>schedule_requests/{uid}</code>) ويعمل <strong>Accept & Lock</strong> أو <strong>Remove</strong> (تتشال نهائياً من عنده ومن عند الطالب)</td>
+              </tr>
+              <tr>
+                <td>بيانات البروفايل والـ GPA</td>
+                <td>يحط الاسم والصورة أول مرة في التسجيل بس — بعد كده Read-Only ويستقبل التحديثات Live</td>
+                <td>يبحث بالـ <strong>Student ID</strong> (<code>FCDS-ALEXU-XXXX</code>) أو الاسم/الإيميل، ويعدّل الاسم، الصورة، الـ GPA، الساعات، و<strong>Active / Disable</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. File Map -->
+    <section id="files">
+      <div class="section-head">
+        <h2 class="section-title">📂 4. خريطة الملفات المهمة (لو الدكتور قالك وريني الكود)</h2>
+        <label class="study-check"><input type="checkbox" data-topic="files"> ذاكرت الجزء ده</label>
+      </div>
+      <input type="text" id="fileSearch" class="search-input" placeholder="🔍 ابحث باسم ملف أو ميزة (مثلاً: hive, auth, firestore, admin, api)..." />
+      <div class="card" style="padding: 6px 16px;" id="fileList"></div>
+    </section>
+
+    <!-- 5. Q&A -->
+    <section id="qa">
+      <div class="section-head">
+        <h2 class="section-title">🧠 5. بنك أسئلة المناقشة المتوقعة (18 سؤال وإجابتهم بالمصري)</h2>
+        <label class="study-check"><input type="checkbox" data-topic="qa"> ذاكرت الجزء ده</label>
+      </div>
+      <div id="qaList"></div>
+    </section>
+
+    <!-- 6. Demo Checklist -->
+    <section id="demo">
+      <div class="section-head">
+        <h2 class="section-title">🎬 6. سيناريو العرض العملي (خطة الـ 5 دقايق قدام الدكتور)</h2>
+        <label class="study-check"><input type="checkbox" data-topic="demo"> راجعت سيناريو العرض</label>
+      </div>
+      <div class="card">
+        <div class="step-row">
+          <div class="step-num">1</div>
+          <div>
+            <strong>شاشة البداية + اللوجو + قيود التسجيل:</strong>
+            افتح التطبيق، وريه الـ Splash بلوجو FCDS، وجرّب تكتب إيميل <code>@gmail.com</code> عشان يشوف إنه بيرفضه ويطلب <code>@alexu.eg</code>، ووريه قواعد الباسورد وهي بتنوّر أخضر لايف. اعمل Register لطالب جديد وحط لينك صورة.
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-num">2</div>
+          <div>
+            <strong>استمرار الجلسة + Firestore Profile:</strong>
+            اقفل التطبيق تماماً وافتحه تاني عشان يشوف إنه فضل عامل Login. افتح تبويب <strong>Profile</strong> ووريه الاسم، الصورة (أو الـ Initials لو فاضية)، الـ Student ID، وإن الطالب ميقدرش يغير اسمه أو صورته.
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-num">3</div>
+          <div>
+            <strong>تجربة الـ 2 موبايل (Admin & Student Live):</strong>
+            على موبايل الطالب سجل مادة من <strong>Schedule</strong>. في نفس اللحظة وري الدكتور موبايل الأدمن (<code>admin@alexu.eg</code>) في تبويب <strong>Schedules</strong> — هيلاقي حساب الطالب والمادة ظهروا فوراً! اضغط <strong>Accept & Lock</strong> وهتتقفل لحظياً 🔒 على موبايل الطالب (ويقدر بس يضيف عليها Assignment).
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-num">4</div>
+          <div>
+            <strong>الأدمن يضيف إعلان Live + يعدّل GPA:</strong>
+            من موبايل الأدمن في <strong>Announcements</strong> اضغط <strong>New Update</strong> — هيظهر فوراً على موبايل الطالب بدون Refresh (وكمان وريه زرار قفل الـ Updates). وبعدها من تبويب <strong>Students</strong> ابحث بالـ Student ID وعدّل الـ GPA والساعات ووريه بيسمّع فوراً في بروفايل الطالب.
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-num">5</div>
+          <div>
+            <strong>اختبار وضع الطيران (Airplane Mode) + REST API + SharedPreferences:</strong>
+            افتح <strong>Campus</strong> والنت شغال عشان يشوف الجامعات جاية من الـ REST API. بعدها شغّل <strong>Airplane Mode</strong>:
+            <br>• افتح <strong>Campus</strong> واضغط Refresh → هتطلع رسالة خطأ واضحة وزرار Try again.
+            <br>• افتح <strong>Schedule</strong> → شغال 100% بـ Hive (الجدول والمواد والـ Assignments).
+            <br>• غيّر الثيم لـ Dark/Light واقفل التطبيق وافتحه → لسه محفوظ بـ SharedPreferences!
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Smart Campus App · Alexandria University · Faculty of Computing & Data Science (FCDS) · بالتوفيق في المناقشة! 🎓
+    </footer>
+  </main>
+
+  <script>
+    const filesData = [
+      { path: "lib/main.dart", desc: "نقطة البداية: تهيئة Firebase + فتح الـ 3 Hive Boxes + استرجاع الثيم من SharedPreferences + AuthGate اللي بيفصل Login وAppShell وAdminShell." },
+      { path: "lib/core/config/app_config.dart", desc: "الـ Center ID المركزي (FCDS-ALEXU)، دومين @alexu.eg، إيميل الأدمن admin@alexu.eg، وتوليد Student ID." },
+      { path: "lib/core/theme/theme_cubit.dart", desc: "حفظ واسترجاع Dark/Light Mode في SharedPreferences تحت مفتاح theme_mode." },
+      { path: "lib/core/widgets/user_avatar.dart", desc: "عرض صورة البروفايل بـ Image.network (مع cacheWidth/cacheHeight للسرعة) وFallback تلقائي للـ Initials لو فاضية أو فشلت." },
+      { path: "lib/core/widgets/responsive_container.dart", desc: "تظبيط عرض الشاشات والـ Padding ديناميكياً لكل مقاسات الموبايلات والتابلت." },
+      { path: "lib/core/widgets/app_animations.dart", desc: "أنيميشن خفيف AppFadeSlideIn وAppTapScale عشان التطبيق يكون سلس وسريع." },
+      { path: "lib/features/auth/data/services/auth_validators.dart", desc: "قواعد التحقق من إيميل @alexu.eg وقواعد تعقيد الباسورد (8 حروف + كبير + صغير + رقم)." },
+      { path: "lib/features/auth/data/services/auth_service.dart", desc: "FirebaseAuth (Login/Register/Logout) + إنشاء Document في Firestore users/{uid} + منع دخول الحسابات الـ Disabled." },
+      { path: "lib/features/auth/presentation/pages/login_page.dart", desc: "شاشة Login & Register بلوجو FCDS الشفاف، Checklist الباسورد لايف، ورسائل الخطأ الواضحة." },
+      { path: "lib/features/profile/data/datasources/profile_remote_datasource.dart", desc: "قراءة بيانات الطالب كاملة من Firestore users/{uid} واستكمال الحقول الناقصة تلقائياً." },
+      { path: "lib/features/profile/presentation/pages/profile_page.dart", desc: "عرض البروفايل (Read-Only للطالب) مع Listener لايف على Firestore عشان تعديلات الأدمن أو الـ Disable تسمّع فوراً." },
+      { path: "lib/features/announcements/data/services/announcements_service.dart", desc: "الربط مع Firebase Realtime Database (/announcements) للـ Stream اللحظي + قفل/فتح الـ Updates عبر Firestore." },
+      { path: "lib/features/announcements/presentation/pages/announcements_page.dart", desc: "قائمة الإعلانات Live: قراءة فقط للطالب، وإضافة/تعديل/حذف وقفل للأدمن." },
+      { path: "lib/features/schedule/data/datasources/schedule_local_datasource.dart", desc: "تخزين الجدول والمواد وحالة الموافقة محلياً في Hive عشان يشتغل في Airplane Mode بالكامل." },
+      { path: "lib/features/schedule/data/services/schedule_approval_sync_service.dart", desc: "مزامنة كورسات الطالب مع الأدمن Live بين الموبايلين عبر Firestore (schedule_requests/{uid})." },
+      { path: "lib/features/schedule/presentation/pages/schedule_page.dart", desc: "جدول المحاضرات الأسبوعي، تسجيل المواد، الـ Assignments/Projects، وقفل الحذف والتعديل للمواد المقبولة." },
+      { path: "lib/features/admin/presentation/pages/admin_shell.dart", desc: "الواجهة المنفصلة للأدمن فقط (Announcements, Schedules, Students, Admin)." },
+      { path: "lib/features/admin/presentation/pages/admin_schedule_approvals_page.dart", desc: "شاشة الأدمن لمراجعة أكونتات الطلبة وعمل Accept & Lock أو Remove لكل مادة Live." },
+      { path: "lib/features/admin/presentation/pages/admin_students_page.dart", desc: "بحث بالـ Student ID وتعديل الاسم والصورة والـ GPA والساعات وزر Active/Disable لكل طالب." },
+      { path: "lib/features/campus/data/datasources/campus_remote_datasource.dart", desc: "جلب بيانات الجامعات المصرية من REST API عام بباكدج http وتحويلها لـ CampusModel." },
+      { path: "lib/features/campus/presentation/pages/campus_page.dart", desc: "عرض الجامعات بـ CustomScrollView + SliverList (Lazy loading) مع Loading وError + Try again." },
+      { path: "database.rules.json", desc: "قواعد أمان Firebase Realtime Database للـ /announcements." }
+    ];
+
+    const qaData = [
+      { q: "1. ليه استخدمتوا Firebase Realtime Database للإعلانات وCloud Firestore للبروفايل؟", a: "لأن <strong>Realtime Database</strong> خفيفة جداً ومصممة للـ Low-latency Streaming (بـ WebSocket) فممتازة لقائمة إعلانات بسيطة بتتحدث لحظياً عند كل الطلبة. أما <strong>Cloud Firestore</strong> فبتشتغل بنظام Collections & Documents منظمة ومناسبة لبيانات المستخدمين (<code>users/{uid}</code>) والبحث والـ Queries زي بحث الأدمن بالـ Student ID ومزامنة <code>schedule_requests</code>." },
+      { q: "2. ليه مخزنتوش صور البروفايل في Firebase Storage؟", a: "لأن Firebase Storage دلوقتي بيحتاج خطة مدفوعة (Blaze Plan)، وكمان ده شرط صريح في المشروع؛ فخزّنا رابط الصورة كـ String في حقل <code>photoUrl</code> داخل Firestore وبنعرضها بـ <code>Image.network</code> في <code>UserAvatar</code>، ولو اللينك فاضي أو مكسور بيعرض الـ Initials (أول حرفين من الاسم) تلقائياً." },
+      { q: "3. إزاي التطبيق بيفضل فاكر إن المستخدم عامل Login بعد ما يتقفل ويتفتح؟", a: "Firebase Auth بيحفظ الـ Auth Token محلياً بشكل آمن تلقائياً، وفي <code>AuthCubit</code> إحنا عاملين <code>listen</code> على <code>FirebaseAuth.instance.authStateChanges()</code>، فـ <code>AuthGate</code> أول ما التطبيق يفتح بيلقط المستخدم المسجّل ويدخّله مباشرة على <code>AppShell</code> أو <code>AdminShell</code> من غير ما يطلب Login تاني." },
+      { q: "4. ليه اخترتوا Hive للجدول بدل SQLite أو SharedPreferences؟", a: "<strong>SharedPreferences</strong> معمول للإعدادات البسيطة بس (زي <code>theme_mode</code>) ومينفعش لبيانات معقدة زي الكورسات والمحاضرات. أما <strong>Hive</strong> فهو NoSQL محلي مكتوب بـ Pure Dart، سريع جداً في القراءة المتزامنة (Synchronous)، ومش محتاج Native setup معقد زي SQLite، وده بيخلّي الجدول يفتح فوراً ويشتغل 100% في <strong>Airplane Mode</strong>." },
+      { q: "5. إيه الفرق بين Hive وSharedPreferences في مشروعكم؟", a: "استخدمنا <strong>Hive</strong> لتخزين الداتا الكبيرة والمنظمة (الكورسات المسجلة، المحاضرات، الـ Assignments، وحالة قفل المواد). واستخدمنا <strong>SharedPreferences</strong> لتخزين إعداد خفيف واحد وهو وضع الثيم (<code>theme_mode</code>: dark/light) اللي بيتقري أول ما التطبيق يبدأ في <code>main()</code>." },
+      { q: "6. إزاي بتعملوا Live Updates في الإعلانات من غير ما المستخدم يعمل Refresh؟", a: "استخدمنا <code>StreamBuilder</code> مربوط بـ <code>FirebaseDatabase.instance.ref('announcements').onValue</code>. أي تغيير يحصل في الداتابيز (إضافة، تعديل، أو حذف — سواء من التطبيق أو من Firebase Console) بيبعت Event جديد في الـ Stream والـ UI بيعيد بناء نفسه لحظياً." },
+      { q: "7. إزاي التطبيق بيتعامل لو الإنترنت فصل في شاشة الـ REST API (Campus Info)؟", a: "في <code>ApiClient</code> حاطين <code>timeout(15s)</code> وممسكين <code>http.ClientException</code> و<code>TimeoutException</code> و<code>FormatException</code> ونحوّلهم لـ <code>ApiException</code> برسالة واضحة. الـ <code>CampusCubit</code> بيطلع <code>CampusError</code> فالشاشة بتعرض <code>AppErrorView</code> فيه رسالة الخطأ وزرار <strong>Try again</strong>." },
+      { q: "8. ليه استخدمتوا BLoC / Cubit بدل setState؟", a: "لأن <code>setState</code> بيخلط الـ Business Logic بالـ UI وبيعيد بناء الشاشة كلها. <strong>Cubit</strong> بيفصل الـ State عن الـ UI، بيخلي الكود قابل للاختبار (Testable)، وبيخلّينا نشارك حالة زي <code>ThemeCubit</code> و<code>ProfileCubit</code> و<code>AuthCubit</code> عبر كل الشاشات بسهولة باستخدام <code>MultiBlocProvider</code>." },
+      { q: "9. إزاي ضمنتوا إن التطبيق يشتغل صح لو المستخدم كبّر خط الموبايل (Accessibility)؟", a: "استخدمنا <code>SingleChildScrollView</code> و<code>Wrap</code> و<code>Expanded</code> بدل المقاسات الثابتة (Fixed heights)، وفي <code>QuickAccessGrid</code> بنفحص <code>MediaQuery.textScalerOf(context)</code> ولو الخط كبر بنقلب الـ Tile تلقائياً لعمودي. وكمان كاتبين <strong>Widget Test</strong> في <code>test/widget_test.dart</code> بيختبر الشاشات عند تكبير خط <code>1.6x</code> ويتأكد إن مفيش أي Overflow." },
+      { q: "10. إزاي عاملين فرق بين صلاحيات الأدمن والطالب؟", a: "في <code>AuthUser</code> عندنا خاصية <code>isAdmin</code> بتتحدد من الإيميل المركزي <code>admin@alexu.eg</code> (و<code>role</code> في Firestore). في <code>AuthGate</code> لو <code>isAdmin == true</code> بيفتح <code>AdminShell</code> (4 تبويبات للإدارة فقط)، ولو طالب بيفتح <code>AppShell</code>. وكمان في <code>AnnouncementsPage</code> الطالب مبيشوفش زر الإضافة ولا التعديل، وفي <code>ProfilePage</code> البروفايل Read-Only للطالب." },
+      { q: "11. إزاي قرار الأدمن في الجدول بيسمّع على موبايل الطالب التاني؟", a: "لما الطالب يسجل مادة، بتتحفظ في <strong>Hive</strong> (للـ Offline) وبتتبعت في نفس الوقت لـ Firestore تحت <code>schedule_requests/{uid}</code>. موبايل الأدمن فاتح <code>StreamBuilder</code> على الـ Collection كلها؛ فأول ما يضغط <strong>Accept & Lock</strong> أو <strong>Remove</strong>، موبايل الطالب اللي عامل <code>snapshots().listen</code> بيستقبل التحديث لحظياً ويحدّث <strong>Hive</strong> المحلي والـ UI فوراً!" },
+      { q: "12. لو الأدمن قبل المادة والطالب قفل النت ودخل Airplane Mode، هيقدر يحذفها؟", a: "لأ! لأن أول ما قرار الـ <code>accepted</code> وصل من Firestore، خزّنّاه في <strong>Hive</strong> (<code>schedule_settings</code>). فحتى في Airplane Mode، التطبيق بيقرأ القفل من Hive ويمنع الحذف أو تغيير المحاضرة، بس بيسمح للطالب يضيف Assignments وProjects عادي." },
+      { q: "13. إيه اللي بيحصل لما الأدمن يعمل Disable لحساب طالب؟", a: "الأدمن بيغيّر <code>isDisabled: true</code> في Firestore <code>users/{uid}</code>. لو الطالب فاتح التطبيق حالياً، الـ Live Listener في <code>ProfilePage</code> بيلقطها ويعمله <strong>Sign Out</strong> فوراً. ولو حاول يعمل Login تاني، <code>AuthService.signIn</code> بيفحص <code>isDisabled</code> ويمنعه برسالة واضحة." },
+      { q: "14. ليه حطيتوا قيود @alexu.eg وقواعد الباسورد في الـ UI وفي AuthService مع بعض؟", a: "التحقق في الـ UI (<code>TextFormField.validator</code>) بيدي تجربة مستخدم سريعة وفورية، والتحقق تاني جوه <code>AuthService</code> بيضمن إن مفيش أي كود يقدر يتخطى القواعد (Defense in Depth)." },
+      { q: "15. إزاي حسّنتوا سرعة التطبيق (Performance Optimization)؟", a: "1) شيلنا الـ Artificial Delays في الـ DataSources. 2) حوّلنا شاشة الجامعات لـ <code>CustomScrollView + SliverList</code> (Lazy Building بدل بناء كل الكروت مرة واحدة). 3) ضفنا <code>RepaintBoundary</code> حوالين الكروت و<code>cacheWidth/cacheHeight</code> للصور لتقليل استهلاك الـ RAM. 4) استخدمنا <code>IndexedStack</code> عشان التبويبات متتعملهاش Rebuild كل ما تتنقل." },
+      { q: "16. إيه فايدة ملف google-services.json وليه حطيتوه في .gitignore؟", a: "ملف <code>google-services.json</code> بيربط تطبيق الأندرويد بمشروع Firebase بتاعنا (بيحتوي على <code>project_id</code> و<code>api_key</code> و<code>mobilesdk_app_id</code>). وحطيناه في <code>.gitignore</code> عشان دي Best Practice أمنية إننا منرفعش مفاتيح وتوكنات المشروع على Public GitHub Repo." },
+      { q: "17. إزاي بتضمنوا إن مفيش تعارض مواعيد أو مواد بدون Prerequisites في الجدول؟", a: "في <code>SchedulePage._registerSelected</code> قبل ما نسجل أي مادة بنفحص حاجتين: أولاً كل الـ <code>prerequisites</code> موجودة في المواد المسجلة/المكتملة، وثانياً مفيش أي حصة تانية في نفس الـ <code>day</code> والـ <code>period</code>. لو فيه تعارض بنوقف التسجيل ونعرض SnackBar أحمر بالسبب." },
+      { q: "18. إيه الاختبارات (Tests) اللي عملتوها على المشروع؟", a: "عندنا 7 اختبارات آلية في <code>test/</code> كلها بتنجح بـ <code>flutter test</code>: اختبار تحويل الـ JSON في <code>CampusModel</code>، اختبار Hive والـ Prerequisites وقفل الأدمن وقواعد <code>@alexu.eg</code> والباسورد، واختبارات Widget للتنقل في واجهة الطالب والأدمن وتكبير الخط <code>1.6x</code> بدون Overflow." }
+    ];
+
+    // Render Files
+    const fileListEl = document.getElementById("fileList");
+    function renderFiles(filter = "") {
+      const q = filter.trim().toLowerCase();
+      const filtered = filesData.filter(f =>
+        f.path.toLowerCase().includes(q) || f.desc.toLowerCase().includes(q)
+      );
+      fileListEl.innerHTML = filtered.length
+        ? filtered.map(f => `
+          <div class="file-item">
+            <div class="file-desc">${f.desc}</div>
+            <div class="file-path">${f.path}</div>
+          </div>`).join("")
+        : `<p style="padding:16px;color:var(--muted);text-align:center;">مفيش ملفات مطابقة للبحث ده.</p>`;
+    }
+    renderFiles();
+    document.getElementById("fileSearch").addEventListener("input", e => renderFiles(e.target.value));
+
+    // Render Q&A
+    const qaListEl = document.getElementById("qaList");
+    qaListEl.innerHTML = qaData.map((item, idx) => `
+      <div class="qa-item${idx === 0 ? " open" : ""}">
+        <button class="qa-q" type="button">
+          <span>${item.q}</span>
+          <span class="qa-arrow">▼</span>
+        </button>
+        <div class="qa-a">${item.a}</div>
+      </div>
+    `).join("");
+
+    qaListEl.querySelectorAll(".qa-q").forEach(btn => {
+      btn.addEventListener("click", () => {
+        btn.parentElement.classList.toggle("open");
+      });
+    });
+
+    // Study Progress (persisted in localStorage)
+    const checks = document.querySelectorAll(".study-check input");
+    const savedProgress = JSON.parse(localStorage.getItem("sc_study_progress") || "{}");
+
+    function updateProgress() {
+      let doneCount = 0;
+      const state = {};
+      checks.forEach(cb => {
+        const key = cb.dataset.topic;
+        state[key] = cb.checked;
+        cb.parentElement.classList.toggle("done", cb.checked);
+        if (cb.checked) doneCount++;
+      });
+      localStorage.setItem("sc_study_progress", JSON.stringify(state));
+      const pct = Math.round((doneCount / checks.length) * 100);
+      document.getElementById("progressText").textContent = `المذاكرة: ${pct}%`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+    }
+
+    checks.forEach(cb => {
+      if (savedProgress[cb.dataset.topic]) cb.checked = true;
+      cb.addEventListener("change", updateProgress);
+    });
+    updateProgress();
+
+    // Theme toggle
+    const themeBtn = document.getElementById("themeBtn");
+    if (localStorage.getItem("sc_study_theme") === "light") {
+      document.body.classList.add("light");
+      themeBtn.textContent = "🌙 وضع داكن";
+    }
+    themeBtn.addEventListener("click", () => {
+      const isLight = document.body.classList.toggle("light");
+      localStorage.setItem("sc_study_theme", isLight ? "light" : "dark");
+      themeBtn.textContent = isLight ? "🌙 وضع داكن" : "☀️ وضع فاتح";
+    });
+
+    // Active nav highlight on scroll
+    const navLinks = document.querySelectorAll(".nav-pill");
+    window.addEventListener("scroll", () => {
+      let current = "";
+      document.querySelectorAll("section").forEach(sec => {
+        if (window.scrollY >= sec.offsetTop - 130) current = sec.id;
+      });
+      navLinks.forEach(a => {
+        a.classList.toggle("active", a.getAttribute("href") === `#${current}`);
+      });
+    });
+  </script>
+</body>
+</html>
