@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_theme.dart';
 import 'app_icon_badge.dart';
 import 'user_avatar.dart';
@@ -46,21 +47,21 @@ class AppTopBar extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: context.textMuted,
-                ),
+                style: TextStyle(fontSize: 13, color: context.textMuted),
               ),
             ],
           ),
         ),
-        const SizedBox(width: 12),
-        AppCircleIconButton(
-          icon: actionIcon,
-          tooltip: actionTooltip,
-          onTap: onActionTap,
-        ),
-        const SizedBox(width: 10),
+        if (onActionTap != null) ...[
+          const SizedBox(width: 12),
+          AppCircleIconButton(
+            icon: actionIcon,
+            tooltip: actionTooltip,
+            onTap: onActionTap,
+          ),
+          const SizedBox(width: 10),
+        ] else
+          const SizedBox(width: 12),
         UserAvatar(
           photoUrl: photoUrl,
           initials: userInitials,

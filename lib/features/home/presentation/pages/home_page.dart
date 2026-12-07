@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_cubit.dart';
 import '../../../../core/widgets/app_icon_badge.dart';
@@ -8,6 +12,8 @@ import '../../../../core/widgets/app_state_view.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../profile/presentation/cubit/profile_cubit.dart';
 import '../../../profile/presentation/cubit/profile_state.dart';
+import '../../../schedule/data/datasources/schedule_local_datasource.dart';
+import '../../../schedule/data/models/schedule_models.dart';
 import '../../domain/entities/home_item_entity.dart';
 import '../cubit/home_cubit.dart';
 import '../cubit/home_state.dart';
@@ -21,17 +27,105 @@ class HomePage extends StatefulWidget {
   final VoidCallback? onOpenProfile;
   final ValueChanged<String>? onNavigateSection;
 
-  const HomePage({
-    super.key,
-    this.onOpenProfile,
-    this.onNavigateSection,
-  });
+  const HomePage({super.key, this.onOpenProfile, this.onNavigateSection});
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
+  Timer? _temporaryChangeTimer;
+
+  String _todayName(DateTime date) => switch (date.weekday) {
+    DateTime.saturday => 'Saturday',
+    DateTime.sunday => 'Sunday',
+    DateTime.monday => 'Monday',
+    DateTime.tuesday => 'Tuesday',
+    DateTime.wednesday => 'Wednesday',
+    DateTime.thursday => 'Thursday',
+    _ => 'Friday',
+  };
+
+  bool _isAssignmentOrProject(ScheduleSession item) {
+    final title = item.taskTitle?.toLowerCase() ?? '';
+    return title.startsWith('assignment:') || title.startsWith('project:');
+  }
+
+  List<ScheduleSession> _visibleScheduleItems(
+    List<ScheduleSession> sessions,
+    DateTime now,
+  ) {
+    final today = _todayName(now);
+    return sessions.where((item) {
+      if (item.deadline != null) return _isAssignmentOrProject(item);
+      return item.day == today &&
+          (item.type == 'Lecture' || item.type == 'Lab');
+    }).toList()
+      ..sort((a, b) {
+        if (a.deadline != null && b.deadline != null) {
+          return a.deadline!.compareTo(b.deadline!);
+        }
+        if (a.deadline != null) return -1;
+        if (b.deadline != null) return 1;
+        return a.period.compareTo(b.period);
+      });
+  }
+
+  Widget _withScheduleData(
+    Widget Function(List<ScheduleSession> items, bool hasRegisteredClasses)
+    builder,
+  ) {
+    if (!Hive.isBoxOpen('registered_classes') ||
+        !Hive.isBoxOpen('schedule_classes')) {
+      return builder([], false);
+    }
+
+    final scheduleBox = Hive.box<Map>('schedule_classes');
+    return ValueListenableBuilder<Box<Map>>(
+      valueListenable: scheduleBox.listenable(),
+      builder: (context, _, _) {
+        final source = ScheduleLocalDataSourceImpl();
+        final sessions = source.getRegisteredSessions();
+        _scheduleTemporaryChangeRefresh(sessions);
+        return builder(
+          _visibleScheduleItems(sessions, DateTime.now()),
+          Hive.box<Map>('registered_classes').isNotEmpty,
+        );
+      },
+    );
+  }
+
+  void _scheduleTemporaryChangeRefresh(List<ScheduleSession> sessions) {
+    _temporaryChangeTimer?.cancel();
+    final expiries = sessions
+        .map((item) => item.temporaryUntil)
+        .whereType<DateTime>()
+        .where((item) => item.isAfter(DateTime.now()))
+        .toList();
+    if (expiries.isEmpty) return;
+    expiries.sort();
+    _temporaryChangeTimer = Timer(
+      expiries.first.difference(DateTime.now()) +
+          const Duration(milliseconds: 50),
+      () {
+        if (mounted) setState(() {});
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _temporaryChangeTimer?.cancel();
+    super.dispose();
+  }
+
+  Widget _todayScheduleCard() => _withScheduleData(
+    (items, hasRegisteredClasses) => UpNextScheduleCard(
+      items: items,
+      hasRegisteredClasses: hasRegisteredClasses,
+    ),
+  );
+
   @override
   void initState() {
     super.initState();
@@ -117,7 +211,8 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(height: 14),
                 _DetailMetaRow(
                   icon: Icons.calendar_today_outlined,
-                  label: '${session.day} · ${session.startTime} – ${session.endTime}',
+                  label:
+                      '${session.day} · ${session.startTime} – ${session.endTime}',
                 ),
                 const SizedBox(height: 8),
                 _DetailMetaRow(
@@ -240,41 +335,52 @@ class _HomePageState extends State<HomePage> {
                         onAvatarTap: widget.onOpenProfile,
                       ),
                       const SizedBox(height: 18),
-                      HeroBannerCard(
-                        termWeekLabel: data.termWeekLabel,
-                        title: data.heroTitle,
-                        subtitle: data.heroSubtitle,
-                        onViewDayTap: () =>
-                            widget.onNavigateSection?.call('Schedule'),
-                      ),
+                      _withScheduleData((items, hasRegisteredClasses) {
+                        final classCount =
+                            items.where((item) => item.deadline == null).length;
+                        final deadlineCount = items.length - classCount;
+                        return HeroBannerCard(
+                          termWeekLabel: data.termWeekLabel,
+                          title: data.heroTitle,
+                          subtitle: hasRegisteredClasses
+                              ? '$classCount classes today · $deadlineCount assignment/project deadlines'
+                              : 'Register classes to see your schedule.',
+                          onViewDayTap: () =>
+                              widget.onNavigateSection?.call('Schedule'),
+                        );
+                      }),
                       const SizedBox(height: 24),
                       const AppSectionHeader(title: 'Quick access'),
                       const SizedBox(height: 12),
-                      QuickAccessGrid(
-                        classesTodayCount: data.classesTodayCount,
-                        newUpdatesCount: data.newUpdatesCount,
-                        weather: data.weather,
-                        onScheduleTap: () =>
-                            widget.onNavigateSection?.call('Schedule'),
-                        onAnnouncementsTap: () =>
-                            widget.onNavigateSection?.call('Announcements'),
-                        onCampusTap: () =>
-                            widget.onNavigateSection?.call('Campus Info'),
-                        onProfileTap: widget.onOpenProfile,
-                      ),
+                      _withScheduleData((items, hasRegisteredClasses) {
+                        final classCount =
+                            items.where((item) => item.deadline == null).length;
+                        return QuickAccessGrid(
+                          classesTodayCount: classCount,
+                          scheduleSubtitle: hasRegisteredClasses
+                              ? '$classCount classes today'
+                              : 'Register classes to see your schedule',
+                          newUpdatesCount: data.newUpdatesCount,
+                          weather: data.weather,
+                          onScheduleTap: () =>
+                              widget.onNavigateSection?.call('Schedule'),
+                          onAnnouncementsTap: () =>
+                              widget.onNavigateSection?.call('Announcements'),
+                          onCampusTap: () =>
+                              widget.onNavigateSection?.call('Campus Info'),
+                          onProfileTap: widget.onOpenProfile,
+                        );
+                      }),
                       const SizedBox(height: 24),
                       AppSectionHeader(
                         eyebrow: 'Today · Offline ready',
-                        title: 'Up next',
+                        title: 'Upcoming schedule',
                         actionLabel: 'Full schedule',
                         onActionTap: () =>
                             widget.onNavigateSection?.call('Schedule'),
                       ),
                       const SizedBox(height: 12),
-                      UpNextScheduleCard(
-                        classes: data.upcomingClasses,
-                        onClassTap: _showClassDetails,
-                      ),
+                      _todayScheduleCard(),
                       const SizedBox(height: 20),
                       WeatherBannerCard(
                         weather: data.weather,

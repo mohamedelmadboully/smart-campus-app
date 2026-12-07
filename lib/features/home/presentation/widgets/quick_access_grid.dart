@@ -6,6 +6,7 @@ import '../../domain/entities/home_item_entity.dart';
 
 class QuickAccessGrid extends StatelessWidget {
   final int classesTodayCount;
+  final String? scheduleSubtitle;
   final int newUpdatesCount;
   final WeatherEntity weather;
   final VoidCallback? onScheduleTap;
@@ -16,6 +17,7 @@ class QuickAccessGrid extends StatelessWidget {
   const QuickAccessGrid({
     super.key,
     required this.classesTodayCount,
+    this.scheduleSubtitle,
     required this.newUpdatesCount,
     required this.weather,
     this.onScheduleTap,
@@ -34,7 +36,7 @@ class QuickAccessGrid extends StatelessWidget {
       iconColor: AppColors.primary,
       iconBg: AppColors.primaryTintLight,
       title: 'Schedule',
-      subtitle: '$classesTodayCount classes today',
+      subtitle: scheduleSubtitle ?? '$classesTodayCount classes today',
       vertical: useVerticalLayout,
       onTap: onScheduleTap,
     );
